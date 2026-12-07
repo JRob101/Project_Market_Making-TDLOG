@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
 
+from mm_engine.ml import black_scholes
+
 class Instrument(ABC):
     def __init__(self, symbol: str, tick_size: float, lot_size: float):
         self.symbol = symbol
@@ -26,19 +28,7 @@ class Option(Instrument):
         self.r = r
 
     def get_delta(self, spot_price: float) -> float:
-        if self.expiry <= 0:
-            if self.option_type == 'CALL':
-                return 1.0 if spot_price > self.strike else 0.0
-            else:
-                return -1.0 if spot_price < self.strike else 0.0
-
-        # Calcul d1 de BS
-        d1 = (np.log(spot_price / self.strike) + (self.r + 0.5 * self.volatility**2) * self.expiry) / (self.volatility * np.sqrt(self.expiry))
-        
-        # Calcul du delta selon l'option
-        if self.option_type == 'CALL':
-            return float(norm.cdf(d1))
-        elif self.option_type == 'PUT':
-            return float(norm.cdf(d1) - 1.0)
-        else:
-            raise ValueError(f"Type d'option inconnu : {self.option_type}")
+        # Delta de Black-Scholes (gère aussi l'échéance T <= 0 et une vol nulle)
+        return black_scholes.delta(
+            spot_price, self.strike, self.expiry, self.r, self.volatility, self.option_type
+        )
