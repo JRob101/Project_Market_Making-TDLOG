@@ -150,6 +150,26 @@ def test_ols_serialization_round_trip():
     np.testing.assert_allclose(restored.predict(X), model.predict(X))
 
 
+def test_clip_quantile_resists_outliers():
+    X, y = _synthetic(n=5_000, beta=(0.3,), noise=0.05)
+    X, y = X.copy(), y.copy()
+    # Quelques "balayages" géants suivis d'un retour en arrière
+    X[:10, 0], y[:10] = 500.0, -1.0
+    raw = LinearRegressionPredictor().fit(X, y)
+    clipped = LinearRegressionPredictor(clip_quantile=0.005).fit(X, y)
+    assert raw.coef_[0] < 0  # les outliers inversent le signe
+    assert clipped.coef_[0] == pytest.approx(0.3, abs=0.05)
+    lo, hi = clipped.feature_bounds_
+    assert clipped.predict_one(1e6) == pytest.approx(clipped.predict_one(float(hi[0])))
+    restored = LinearRegressionPredictor.from_dict(clipped.to_dict())
+    np.testing.assert_allclose(restored.predict(X), clipped.predict(X))
+
+
+def test_clip_quantile_validation():
+    with pytest.raises(ValueError):
+        LinearRegressionPredictor(clip_quantile=0.6)
+
+
 def test_rls_matches_ols_without_forgetting():
     X, y = _synthetic(n=2_000)
     ols = LinearRegressionPredictor().fit(X, y)

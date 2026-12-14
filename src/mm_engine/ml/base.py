@@ -35,13 +35,23 @@ class BasePredictor(ABC):
     Modèle supervisé : features de microstructure (X) -> dérive de prix future (y).
 
     Les sous-classes implémentent `_fit` et `_predict` ; la validation des entrées,
-    le contrôle "modèle entraîné" et les métriques sont gérés ici.
+    le plafonnement des valeurs extrêmes, le contrôle "modèle entraîné" et les
+    métriques sont gérés ici.
+
+    clip_quantile : si renseigné (ex. 0.005), chaque feature est plafonnée entre
+    ses quantiles q et 1 - q calculés sur les données d'entraînement. Les mêmes
+    bornes sont appliquées en prédiction. Utile pour l'OFI, où quelques
+    balayages géants (> 100 BTC) suffisent à fausser une régression.
     """
 
     #: Noms des colonnes de features attendues (utile avec des DataFrames).
     feature_names: Sequence[str] | None = None
 
-    def __init__(self) -> None:
+    def __init__(self, clip_quantile: float | None = None) -> None:
+        if clip_quantile is not None and not 0 < clip_quantile < 0.5:
+            raise ValueError("clip_quantile doit être dans (0, 0.5).")
+        self.clip_quantile = clip_quantile
+        self.feature_bounds_: tuple[np.ndarray, np.ndarray] | None = None
         self._is_fitted = False
         self.n_features_: int | None = None
 
@@ -55,7 +65,12 @@ class BasePredictor(ABC):
         if not (np.isfinite(X2).all() and np.isfinite(y1).all()):
             raise ValueError("X ou y contient des NaN / infinis.")
         self.n_features_ = X2.shape[1]
-        self._fit(X2, y1)
+        if self.clip_quantile is not None:
+            q = self.clip_quantile
+            self.feature_bounds_ = (np.quantile(X2, q, axis=0), np.quantile(X2, 1 - q, axis=0))
+        else:
+            self.feature_bounds_ = None
+        self._fit(self._clip(X2), y1)
         self._is_fitted = True
         return self
 
@@ -66,7 +81,13 @@ class BasePredictor(ABC):
             raise ValueError(
                 f"{self.n_features_} feature(s) attendue(s), {X2.shape[1]} reçue(s)."
             )
-        return self._predict(X2)
+        return self._predict(self._clip(X2))
+
+    def _clip(self, X: np.ndarray) -> np.ndarray:
+        if self.feature_bounds_ is None:
+            return X
+        lo, hi = self.feature_bounds_
+        return np.clip(X, lo, hi)
 
     def predict_one(self, *features: float) -> float:
         """Prédiction pour un seul tick, ex. `model.predict_one(ofi)`."""

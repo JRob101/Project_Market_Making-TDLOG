@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>[ market maker ]</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div id="top">
+  <span class="logo">[ market maker ]</span>
+  <span id="status" class="off">déconnecté</span>
+</div>
+
+<div id="page">
+
+  <div id="left">
+    <div class="box">
+      <h2>Le projet</h2>
+      <p>Projet TDLOG 2026, ENPC.</p>
+      <p>Un bot de market making sur BTC/USDT. Le machine learning prédit le mouvement du prix dans la demi-seconde qui suit.</p>
+    </div>
+    <div class="box">
+      <h2>Sommaire</h2>
+      <p>
+        <a href="#donnees">Les données</a><br>
+        <a href="#modele">Le modèle</a><br>
+        <a href="#direct">En direct</a><br>
+        <a href="#tester">Tester le modèle</a><br>
+        <a href="#options">Options</a>
+      </p>
+    </div>
+  </div>
+
+  <div id="main">
+
+    <div class="box" id="donnees">
+      <h2>Les données Binance</h2>
+      <table id="data-table"></table>
+    </div>
+
+    <div class="box" id="modele">
+      <h2>Le modèle</h2>
+      <p>Toutes les 100 ms, on mesure l'<b>OFI</b> (Order Flow Imbalance) : le volume acheté moins le volume vendu par les ordres agressifs. Une régression linéaire prédit la variation du prix médian dans les 500 ms suivantes :</p>
+      <p class="formula" id="formula">ΔP = a + b × OFI</p>
+      <p>Entraînement sur les 80 % les plus anciens, test sur les 20 % les plus récents (<span id="test-start"></span>).</p>
+      <table id="metrics-table"></table>
+    </div>
+
+    <div class="box" id="direct">
+      <h2>En direct (replay du jeu de test)</h2>
+      <p>Le serveur envoie une fenêtre de 100 ms toutes les 100 ms par WebSocket.</p>
+      <p>
+        <button id="pause">Pause</button>
+        Bonnes prédictions : <b id="score">–</b>
+      </p>
+      <table id="ticks-table">
+        <thead><tr><th>Heure (UTC)</th><th>Prix médian</th><th>OFI (BTC)</th><th>ΔP prédit</th><th>ΔP réel</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="box" id="tester">
+      <h2>Tester le modèle</h2>
+      <p>Si <input id="ofi-input" type="number" step="0.01" value="0.1"> BTC sont achetés en plus des ventes pendant 100 ms…
+        <button id="predict">Prédire</button></p>
+      <p id="prediction"></p>
+    </div>
+
+    <div class="box" id="options">
+      <h2>Options : Black-Scholes</h2>
+      <p id="options-intro"></p>
+      <table id="options-table"></table>
+    </div>
+
+  </div>
+</div>
+
+<div id="footer">Projet TDLOG 2026 · données Binance Data Vision · <span id="generated"></span></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

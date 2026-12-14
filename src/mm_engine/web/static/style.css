@@ -1,0 +1,69 @@
+body {
+  margin: 0;
+  background: #fff;
+  color: #333;
+  font-family: "lucida grande", tahoma, verdana, arial, sans-serif;
+  font-size: 12px;
+}
+
+a { color: #3b5998; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+#top {
+  background: #3b5998;
+  color: #fff;
+  padding: 10px 16px;
+}
+#top .logo { font-size: 18px; font-weight: bold; letter-spacing: -1px; }
+#status { float: right; margin-top: 4px; }
+#status.on::before { content: "● "; color: #9f9; }
+#status.off::before { content: "● "; color: #f99; }
+
+#page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: flex;
+  gap: 12px;
+}
+#left { width: 180px; flex-shrink: 0; }
+#main { flex: 1; min-width: 0; }
+
+.box { border: 1px solid #ccc; margin-bottom: 12px; }
+.box h2 {
+  margin: 0;
+  padding: 4px 8px;
+  background: #d8dfea;
+  border-bottom: 1px solid #3b5998;
+  color: #3b5998;
+  font-size: 12px;
+}
+.box p, .box > div { margin: 8px; }
+.box table { margin: 8px; width: calc(100% - 16px); border-collapse: collapse; }
+
+th, td { padding: 3px 6px; text-align: right; border-bottom: 1px solid #eee; }
+th:first-child, td:first-child { text-align: left; }
+th { color: #666; font-weight: normal; background: #f7f7f7; }
+
+.formula { font-size: 15px; text-align: center; }
+.up { color: #393; }
+.down { color: #c33; }
+.note { color: #777; }
+
+button {
+  background: #3b5998;
+  color: #fff;
+  border: 1px solid #29447e;
+  padding: 2px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+input { width: 60px; font: inherit; }
+
+#footer { text-align: center; color: #999; padding: 12px; border-top: 1px solid #ccc; margin: 0 16px; }
+
+@media (max-width: 640px) {
+  #page { display: block; }
+  #left { width: auto; }
+  .box table { font-size: 11px; }
+}

@@ -2,4 +2,5 @@ numpy>=1.26
 pandas>=2.1
 pyarrow>=14
 requests>=2.31
+websockets>=13
 pytest>=8

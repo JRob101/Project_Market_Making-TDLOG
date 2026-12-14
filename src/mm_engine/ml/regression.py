@@ -24,10 +24,14 @@ class LinearRegressionPredictor(BasePredictor):
 
     alpha > 0 ajoute une pénalité ridge sur `coef` (jamais sur l'intercept),
     utile quand plusieurs features sont corrélées.
+
+    clip_quantile : plafonnement des features extrêmes (voir BasePredictor).
     """
 
-    def __init__(self, fit_intercept: bool = True, alpha: float = 0.0) -> None:
-        super().__init__()
+    def __init__(
+        self, fit_intercept: bool = True, alpha: float = 0.0, clip_quantile: float | None = None
+    ) -> None:
+        super().__init__(clip_quantile=clip_quantile)
         if alpha < 0:
             raise ValueError("alpha doit être >= 0.")
         self.fit_intercept = fit_intercept
@@ -66,13 +70,24 @@ class LinearRegressionPredictor(BasePredictor):
             "coef": self.coef_.tolist(),
             "intercept": self.intercept_,
             "feature_names": list(self.feature_names) if self.feature_names else None,
+            "clip_quantile": self.clip_quantile,
+            "feature_bounds": (
+                [b.tolist() for b in self.feature_bounds_] if self.feature_bounds_ is not None else None
+            ),
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> "LinearRegressionPredictor":
-        model = cls(fit_intercept=data["fit_intercept"], alpha=data["alpha"])
+        model = cls(
+            fit_intercept=data["fit_intercept"],
+            alpha=data["alpha"],
+            clip_quantile=data.get("clip_quantile"),
+        )
         model.coef_ = np.asarray(data["coef"], dtype=np.float64)
         model.intercept_ = float(data["intercept"])
+        bounds = data.get("feature_bounds")
+        if bounds is not None:
+            model.feature_bounds_ = tuple(np.asarray(b, dtype=np.float64) for b in bounds)
         model.n_features_ = len(model.coef_)
         model.feature_names = data.get("feature_names")
         model._is_fitted = True
@@ -189,7 +204,8 @@ def train_ofi_model(
     model: BasePredictor | None = None,
 ) -> tuple[BasePredictor, dict[str, float]]:
     """
-    Entraîne `model` (par défaut une régression OLS) sur la partie ancienne du
+    Entraîne `model` (par défaut une régression OLS dont l'OFI est plafonné
+    aux quantiles 0,5 % / 99,5 % du jeu d'entraînement) sur la partie ancienne du
     dataset et l'évalue sur la partie récente.
 
     `gap` vaut 5 par défaut, comme `horizon_steps` dans scripts/fetch_data.py :
@@ -204,7 +220,7 @@ def train_ofi_model(
     clean = dataset[[*feature_cols, target_col]].replace([np.inf, -np.inf], np.nan).dropna()
     train, test = chronological_split(clean, train_ratio=train_ratio, gap=gap)
 
-    model = model if model is not None else LinearRegressionPredictor()
+    model = model if model is not None else LinearRegressionPredictor(clip_quantile=0.005)
     model.feature_names = list(feature_cols)
     X_train, y_train = as_2d(train[list(feature_cols)]), as_1d(train[target_col])
     X_test, y_test = as_2d(test[list(feature_cols)]), as_1d(test[target_col])
